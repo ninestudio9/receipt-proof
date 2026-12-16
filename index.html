@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>영수증 증빙 자료 메이커</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --surface: #ffffff;
+    --surface-2: #efece4;
+    --ink: #1b1f24;
+    --ink-2: #5b6470;
+    --line: #dedad0;
+    --accent: #0f766e;
+    --accent-soft: #e6f4f1;
+    --danger: #b91c1c;
+    --paper: #ffffff;
+    --paper-ink: #111827;
+    --paper-line: #cbd5e1;
+    --shadow: 0 2px 10px rgba(20, 24, 31, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151a;
+      --surface: #1b2028;
+      --surface-2: #242a34;
+      --ink: #eef1f5;
+      --ink-2: #9ca7b4;
+      --line: #2e3542;
+      --accent: #2dd4bf;
+      --accent-soft: rgba(45, 212, 191, 0.14);
+      --danger: #f87171;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 16px 14px calc(28px + env(safe-area-inset-bottom));
+  }
+  header.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .brand p {
+    margin: 1px 0 0;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .mode-tabs {
+    display: flex;
+    gap: 6px;
+    background: var(--surface-2);
+    padding: 4px;
+    border-radius: 10px;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .mode-tab {
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mode-tab.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  @media (min-width: 900px) {
+    .grid {
+      grid-template-columns: 420px minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 15px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .panel-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .field-full { grid-column: 1 / -1; }
+  label.fld {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  input[type="text"],
+  input[type="date"],
+  input[type="number"],
+  select,
+  textarea {
+    width: 100%;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 13.5px;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+  .check-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--line);
+    margin: 14px 0;
+  }
+
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-soft {
+    background: var(--accent-soft);
+    border-color: transparent;
+    color: var(--accent);
+  }
+  .btn-danger {
+    color: var(--danger);
+    border-color: transparent;
+    background: transparent;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+  .btn-block { width: 100%; }
+
+  .item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .item-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px;
+    background: var(--bg);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .item-card-main { min-width: 0; flex: 1; }
+  .item-card-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    word-break: break-word;
+  }
+  .item-card-sub {
+    font-size: 12px;
+    color: var(--ink-2);
+    margin-top: 2px;
+  }
+  .item-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 6px;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+
+  .upload-box {
+    border: 1.5px dashed var(--line);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    cursor: pointer;
+    background: var(--bg);
+  }
+  .upload-box:hover { border-color: var(--accent); color: var(--ink); }
+  .upload-box input { display: none; }
+
+  /* Document Preview (Always crisp white paper) */
+  .preview-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .actions-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .paper-wrap {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 10px;
+    overflow-x: auto;
+  }
+  .paper {
+    background: var(--paper);
+    color: var(--paper-ink);
+    border: 1px solid #d4d4d8;
+    border-radius: 4px;
+    padding: 24px 20px;
+    min-width: 300px;
+    max-width: 780px;
+    margin: 0 auto;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  }
+  .doc-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    border-bottom: 2px solid #111827;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .doc-title {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    margin: 0;
+  }
+  .doc-sub {
+    font-size: 12px;
+    color: #4b5563;
+    margin-top: 4px;
+  }
+  .sign-box {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    border: 1px solid #111827;
+    font-size: 11px;
+    text-align: center;
+  }
+  .sign-box div {
+    border-right: 1px solid #111827;
+  }
+  .sign-box div:last-child { border-right: 0; }
+  .sign-box .sh {
+    background: #f3f4f6;
+    border-bottom: 1px solid #111827;
+    padding: 3px 0;
+    font-weight: 700;
+  }
+  .sign-box .sb {
+    height: 36px;
+  }
+
+  .meta-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    margin-bottom: 14px;
+  }
+  .meta-table th, .meta-table td {
+    border: 1px solid var(--paper-line);
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .meta-table th {
+    background: #f8fafc;
+    color: #334155;
+    width: 86px;
+    font-weight: 700;
+  }
+
+  .ledger-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-bottom: 14px;
+  }
+  .ledger-table th, .ledger-table td {
+    border: 1px solid var(--paper-line);
+    padding: 7px 6px;
+  }
+  .ledger-table th {
+    background: #f1f5f9;
+    font-weight: 700;
+    text-align: center;
+  }
+  .ledger-table td.num, .ledger-table th.num {
+    text-align: right;
+  }
+  .ledger-table tr.total-row td {
+    background: #f8fafc;
+    font-weight: 800;
+    border-top: 2px solid #111827;
+  }
+
+  .receipt-gallery {
+    margin-top: 16px;
+    border-top: 1px dashed #cbd5e1;
+    padding-top: 12px;
+  }
+  .receipt-gallery h3 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: #334155;
+  }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .gallery-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 6px;
+    background: #fff;
+  }
+  .gallery-card img {
+    width: 100%;
+    height: 170px;
+    object-fit: contain;
+    background: #f8fafc;
+    display: block;
+    border-radius: 4px;
+  }
+  .gallery-cap {
+    font-size: 11px;
+    color: #334155;
+    margin-top: 5px;
+    word-break: break-word;
+  }
+
+  .doc-foot {
+    margin-top: 18px;
+    font-size: 11.5px;
+    color: #4b5563;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .status-msg {
+    font-size: 12px;
+    color: var(--accent);
+    margin-top: 6px;
+    min-height: 18px;
+  }
+
+  @media print {
+    body { background: #fff !important; }
+    .no-print { display: none !important; }
+    .wrap { max-width: 100%; padding: 0; }
+    .grid { display: block; }
+    .paper-wrap { background: #fff; padding: 0; }
+    .paper {
+      border: 0;
+      box-shadow: none;
+      max-width: 100%;
+      padding: 8mm 6mm;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar no-print">
+    <div class="brand">
+      <div class="brand-mark">증</div>
+      <div>
+        <h1>영수증 증빙 자료 메이커</h1>
+        <p>지출 내역과 영수증 사진을 A4 증빙 서류로 한 번에 정리</p>
+      </div>
+    </div>
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" data-mode="expense">지출결의·경비증빙</button>
+      <button class="mode-tab" data-mode="simple">간이영수증</button>
+      <button class="mode-tab" data-mode="bundle">영수증 모아보기</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Left Editor -->
+    <section class="panel no-print" aria-label="증빙 입력">
+      <div class="panel-title">
+        <span>1. 문서 기본 정보</span>
+        <button class="btn-danger" id="btnResetDoc" type="button">전체 초기화</button>
+      </div>
+      <div class="field-grid">
+        <label class="fld field-full">
+          문서 제목
+          <input type="text" id="docTitle" placeholder="예: 2026년 12월 경비 지출 증빙서">
+        </label>
+        <label class="fld">
+          작성자 / 상호
+          <input type="text" id="docAuthor" placeholder="예: NINE / NINESTUDIO9">
+        </label>
+        <label class="fld">
+          작성일
+          <input type="date" id="docDate">
+        </label>
+        <label class="fld">
+          제출처 / 받는 분
+          <input type="text" id="docTarget" placeholder="예: 세무대리인 / 거래처명">
+        </label>
+        <label class="fld">
+          사업자/연락처(선택)
+          <input type="text" id="docRegNo" placeholder="예: 사업자번호 또는 연락처">
+        </label>
+        <label class="fld field-full">
+          메모 / 비고
+          <input type="text" id="docMemo" placeholder="예: 부가세·종합소득세 경비 증빙용">
+        </label>
+      </div>
+      <div class="check-row">
+        <label><input type="checkbox" id="optSignBox" checked> 결재란 표시</label>
+        <label><input type="checkbox" id="optSplitVat" checked> 총액에서 부가세(10%) 자동 분리</label>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="panel-title">
+        <span>2. 영수증 · 지출 항목 추가</span>
+      </div>
+      <div class="field-grid">
+        <label class="fld">
+          결제일
+          <input type="date" id="inDate">
+        </label>
+        <label class="fld">
+          금액 (원)
+          <input type="number" id="inAmount" min="0" step="1" placeholder="예: 29000">
+        </label>
+        <label class="fld">
+          가맹점 / 거래처
+          <input type="text" id="inVendor" placeholder="예: 쿠팡, 교보문고, 스타벅스">
+        </label>
+        <label class="fld">
+          분류
+          <select id="inCategory">
+            <option value="소모품비">소모품비</option>
+            <option value="복리후생·식대">복리후생·식대</option>
+            <option value="소프트웨어·구독">소프트웨어·구독</option>
+            <option value="여비교통비">여비교통비</option>
+            <option value="광고선전비">광고선전비</option>
+            <option value="기타경비">기타경비</option>
+          </select>
+        </label>
+        <label class="fld">
+          결제수단
+          <select id="inPay">
+            <option value="신용카드">신용카드</option>
+            <option value="체크카드">체크카드</option>
+            <option value="계좌이체">계좌이체</option>
+            <option value="현금영수증">현금영수증</option>
+            <option value="간이영수증">간이영수증</option>
+          </select>
+        </label>
+        <label class="fld">
+          품목 / 사용 내역
+          <input type="text" id="inDesc" placeholder="예: 촬영용 조명 및 소품">
+        </label>
+        <div class="field-full">
+          <label class="upload-box">
+            <input type="file" id="inPhoto" accept="image/*">
+            <span id="photoLabel">📎 영수증·결제내역 사진 첨부 (선택)</span>
+          </label>
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <button class="btn btn-primary btn-block" id="btnAddItem" type="button">+ 항목 추가하기</button>
+      </div>
+      <div class="status-msg" id="statusMsg"></div>
+
+      <div class="item-list" id="itemList"></div>
+    </section>
+
+    <!-- Right Preview -->
+    <section class="panel" aria-label="증빙 문서 미리보기">
+      <div class="preview-toolbar no-print">
+        <span style="font-size:14px; font-weight:700;">3. 증빙 서류 미리보기</span>
+        <div class="actions-row">
+          <button class="btn btn-soft" id="btnDownloadImg" type="button">🖼️ PNG 이미지 저장</button>
+          <button class="btn btn-soft" id="btnDownloadHtml" type="button">📄 HTML 문서 저장</button>
+          <button class="btn btn-primary" id="btnPrint" type="button">🖨️ 인쇄 / PDF</button>
+        </div>
+      </div>
+      <div class="paper-wrap">
+        <div class="paper" id="paperDoc"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  const today = new Date().toISOString().slice(0, 10);
+
+  const KEYS = {
+    mode: "rp_mode",
+    title: "rp_title",
+    author: "rp_author",
+    date: "rp_date",
+    target: "rp_target",
+    regNo: "rp_regNo",
+    memo: "rp_memo",
+    signBox: "rp_signBox",
+    splitVat: "rp_splitVat",
+    items: "rp_items"
+  };
+
+  function getSaved(key, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      return v === null ? fallback : v;
+    } catch {
+      return fallback;
+    }
+  }
+  function setSaved(key, val) {
+    try {
+      localStorage.setItem(key, val);
+    } catch (e) {
+      showStatus("저장 공간이 부족해 일부 항목이 저장되지 않을 수 있어요.");
+    }
+  }
+
+  let state = {
+    mode: getSaved(KEYS.mode, "expense"),
+    title: getSaved(KEYS.title, "2026년 12월 경비 지출 증빙서"),
+    author: getSaved(KEYS.author, "NINE (NINESTUDIO9)"),
+    date: getSaved(KEYS.date, today),
+    target: getSaved(KEYS.target, "세무·경비 증빙 보관용"),
+    regNo: getSaved(KEYS.regNo, ""),
+    memo: getSaved(KEYS.memo, ""),
+    signBox: getSaved(KEYS.signBox, "true") === "true",
+    splitVat: getSaved(KEYS.splitVat, "true") === "true",
+    items: (() => {
+      try {
+        const raw = localStorage.getItem(KEYS.items);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return [];
+    })()
+  };
+
+  let pendingPhotoData = "";
+
+  const $ = (id) => document.getElementById(id);
+  const statusEl = $("statusMsg");
+
+  function showStatus(msg) {
+    statusEl.textContent = msg;
+    if (msg) {
+      setTimeout(() => {
+        if (statusEl.textContent === msg) statusEl.textContent = "";
+      }, 3200);
+    }
+  }
+
+  function esc(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function won(n) {
+    return Number(n || 0).toLocaleString("ko-KR");
+  }
+
+  function calcVat(total) {
+    if (!state.splitVat) return { supply: total, vat: 0 };
+    const supply = Math.round(total / 1.1);
+    const vat = total - supply;
+    return { supply, vat };
+  }
+
+  // Sync inputs
+  function initInputs() {
+    $("docTitle").value = state.title;
+    $("docAuthor").value = state.author;
+    $("docDate").value = state.date;
+    $("docTarget").value = state.target;
+    $("docRegNo").value = state.regNo;
+    $("docMemo").value = state.memo;
+    $("optSignBox").checked = state.signBox;
+    $("optSplitVat").checked = state.splitVat;
+    $("inDate").value = today;
+
+    document.querySelectorAll(".mode-tab").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function bindMeta(id, key, prop) {
+    $(id).addEventListener("input", (e) => {
+      state[prop] = e.target.value;
+      setSaved(key, state[prop]);
+      renderPaper();
+    });
+  }
+  bindMeta("docTitle", KEYS.title, "title");
+  bindMeta("docAuthor", KEYS.author, "author");
+  bindMeta("docDate", KEYS.date, "date");
+  bindMeta("docTarget", KEYS.target, "target");
+  bindMeta("docRegNo", KEYS.regNo, "regNo");
+  bindMeta("docMemo", KEYS.memo, "memo");
+
+  $("optSignBox").addEventListener("change", (e) => {
+    state.signBox = e.target.checked;
+    setSaved(KEYS.signBox, String(state.signBox));
+    renderPaper();
+  });
+  $("optSplitVat").addEventListener("change", (e) => {
+    state.splitVat = e.target.checked;
+    setSaved(KEYS.splitVat, String(state.splitVat));
+    renderItemList();
+    renderPaper();
+  });
+
+  document.querySelectorAll(".mode-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mode = btn.dataset.mode;
+      setSaved(KEYS.mode, state.mode);
+      document.querySelectorAll(".mode-tab").forEach((b) =>
+        b.classList.toggle("active", b === btn)
+      );
+      if (state.mode === "simple" && state.title.includes("지출 증빙서")) {
+        state.title = "간이영수증";
+        $("docTitle").value = state.title;
+        setSaved(KEYS.title, state.title);
+      } else if (state.mode === "expense" && state.title === "간이영수증") {
+        state.title = "2026년 12월 경비 지출 증빙서";
+        $("docTitle").value = state.title;
+        setSaved(KEYS.title, state.title);
+      } else if (state.mode === "bundle" && (state.title === "간이영수증" || state.title.includes("지출 증빙서"))) {
+        state.title = "영수증 첨부 증빙철";
+        $("docTitle").value = state.title;
+        setSaved(KEYS.title, state.title);
+      }
+      renderPaper();
+    });
+  });
+
+  // Resize photo before storing in localStorage
+  $("inPhoto").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 900;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxSide || h > maxSide) {
+          const ratio = Math.min(maxSide / w, maxSide / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        pendingPhotoData = canvas.toDataURL("image/jpeg", 0.72);
+        $("photoLabel").textContent = "✅ 사진 첨부됨: " + file.name;
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  $("btnAddItem").addEventListener("click", () => {
+    const date = $("inDate").value || today;
+    const amount = parseInt($("inAmount").value, 10);
+    const vendor = $("inVendor").value.trim();
+    const category = $("inCategory").value;
+    const pay = $("inPay").value;
+    const desc = $("inDesc").value.trim();
+
+    if (!vendor && !desc) {
+      showStatus("가맹점이나 품목명을 입력해 주세요.");
+      return;
+    }
+    if (!amount || amount <= 0) {
+      showStatus("금액을 1원 이상 입력해 주세요.");
+      return;
+    }
+
+    state.items.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      date,
+      amount,
+      vendor: vendor || "-",
+      category,
+      pay,
+      desc: desc || "-",
+      photo: pendingPhotoData
+    });
+
+    setSaved(KEYS.items, JSON.stringify(state.items));
+    $("inAmount").value = "";
+    $("inVendor").value = "";
+    $("inDesc").value = "";
+    $("inPhoto").value = "";
+    pendingPhotoData = "";
+    $("photoLabel").textContent = "📎 영수증·결제내역 사진 첨부 (선택)";
+    showStatus("항목이 증빙 서류에 추가됐어요.");
+    renderItemList();
+    renderPaper();
+  });
+
+  $("btnResetDoc").addEventListener("click", () => {
+    state.items = [];
+    setSaved(KEYS.items, "[]");
+    renderItemList();
+    renderPaper();
+    showStatus("항목을 모두 비웠습니다.");
+  });
+
+  function renderItemList() {
+    const box = $("itemList");
+    if (!state.items.length) {
+      box.innerHTML = '<div style="font-size:12.5px;color:var(--ink-2);text-align:center;padding:8px 0;">아직 추가된 영수증 항목이 없어요.</div>';
+      return;
+    }
+    box.innerHTML = state.items.map((it, idx) => `
+      <div class="item-card">
+        ${it.photo ? `<img class="item-thumb" src="${it.photo}" alt="영수증">` : ""}
+        <div class="item-card-main">
+          <div class="item-card-title">${esc(it.vendor)} · <span class="mono">${won(it.amount)}원</span></div>
+          <div class="item-card-sub">${esc(it.date)} · ${esc(it.category)} · ${esc(it.pay)} · ${esc(it.desc)}</div>
+        </div>
+        <button class="btn-danger" data-del="${idx}" type="button">삭제</button>
+      </div>
+    `).join("");
+
+    box.querySelectorAll("[data-del]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const i = parseInt(btn.dataset.del, 10);
+        state.items.splice(i, 1);
+        setSaved(KEYS.items, JSON.stringify(state.items));
+        renderItemList();
+        renderPaper();
+      });
+    });
+  }
+
+  function renderPaper() {
+    const paper = $("paperDoc");
+    const totalSum = state.items.reduce((s, it) => s + Number(it.amount || 0), 0);
+    let supplySum = 0;
+    let vatSum = 0;
+    state.items.forEach((it) => {
+      const c = calcVat(Number(it.amount || 0));
+      supplySum += c.supply;
+      vatSum += c.vat;
+    });
+
+    const modeBadge = state.mode === "simple"
+      ? "간이영수증 (공급자 보관/제출용)"
+      : state.mode === "bundle"
+      ? "영수증 원본 이미지 첨부 증빙철"
+      : "지출결의 및 경비 증빙 내역서";
+
+    const signHtml = state.signBox ? `
+      <div class="sign-box">
+        <div><div class="sh">담당</div><div class="sb"></div></div>
+        <div><div class="sh">검토</div><div class="sb"></div></div>
+        <div><div class="sh">승인</div><div class="sb"></div></div>
+      </div>` : "";
+
+    const rowsHtml = state.items.length
+      ? state.items.map((it, idx) => {
+          const c = calcVat(Number(it.amount || 0));
+          return `
+            <tr>
+              <td style="text-align:center;" class="mono">${idx + 1}</td>
+              <td style="text-align:center;" class="mono">${esc(it.date)}</td>
+              <td>${esc(it.vendor)}<div style="font-size:11px;color:#64748b;">${esc(it.desc)}</div></td>
+              <td style="text-align:center;">${esc(it.category)}<div style="font-size:11px;color:#64748b;">${esc(it.pay)}</div></td>
+              ${state.splitVat ? `<td class="num mono">${won(c.supply)}</td><td class="num mono">${won(c.vat)}</td>` : ""}
+              <td class="num mono" style="font-weight:700;">${won(it.amount)}</td>
+            </tr>
+          `;
+        }).join("")
+      : `<tr><td colspan="${state.splitVat ? 7 : 5}" style="text-align:center;color:#94a3b8;padding:24px 8px;">왼쪽에서 지출 항목을 추가하면 여기에 증빙 내역표가 자동으로 채워집니다.</td></tr>`;
+
+    const photos = state.items.filter((it) => it.photo);
+    const galleryHtml = photos.length ? `
+      <div class="receipt-gallery">
+        <h3>첨부 영수증 증빙 사진 (${photos.length}건)</h3>
+        <div class="gallery-grid">
+          ${photos.map((it, idx) => `
+            <div class="gallery-card">
+              <img src="${it.photo}" alt="영수증 ${idx + 1}">
+              <div class="gallery-cap"><strong>${esc(it.vendor)}</strong> (${esc(it.date)})<br><span class="mono">${won(it.amount)}원</span> · ${esc(it.desc)}</div>
+            </div>
+          `).join("")}
+        </div>
+      </div>` : "";
+
+    paper.innerHTML = `
+      <div class="doc-head">
+        <div>
+          <h2 class="doc-title">${esc(state.title || "경비 지출 증빙서")}</h2>
+          <div class="doc-sub">${esc(modeBadge)}</div>
+        </div>
+        ${signHtml}
+      </div>
+
+      <table class="meta-table">
+        <tr>
+          <th>작성자/상호</th>
+          <td>${esc(state.author || "-")}</td>
+          <th>작성일자</th>
+          <td class="mono">${esc(state.date || today)}</td>
+        </tr>
+        <tr>
+          <th>제출처</th>
+          <td>${esc(state.target || "-")}</td>
+          <th>등록번호/연락</th>
+          <td class="mono">${esc(state.regNo || "-")}</td>
+        </tr>
+        <tr>
+          <th>합계 금액</th>
+          <td colspan="3" style="font-weight:800;font-size:14px;">일금 <span class="mono">${won(totalSum)}원</span> 정 (${state.items.length}건${state.splitVat ? ` · 공급가 ${won(supplySum)}원 / 부가세 ${won(vatSum)}원` : ""})</td>
+        </tr>
+        ${state.memo ? `<tr><th>비고</th><td colspan="3">${esc(state.memo)}</td></tr>` : ""}
+      </table>
+
+      <table class="ledger-table">
+        <thead>
+          <tr>
+            <th style="width:36px;">No</th>
+            <th style="width:86px;">일자</th>
+            <th>거래처 / 사용 내역</th>
+            <th style="width:94px;">분류 / 수단</th>
+            ${state.splitVat ? `<th class="num" style="width:82px;">공급가액</th><th class="num" style="width:72px;">부가세</th>` : ""}
+            <th class="num" style="width:88px;">합계(원)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+          <tr class="total-row">
+            <td colspan="4" style="text-align:center;">합 계</td>
+            ${state.splitVat ? `<td class="num mono">${won(supplySum)}</td><td class="num mono">${won(vatSum)}</td>` : ""}
+            <td class="num mono">${won(totalSum)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      ${galleryHtml}
+
+      <div class="doc-foot">
+        <span>위 금액을 정히 지출(영수)하였음을 증빙합니다.</span>
+        <span class="mono">발행일: ${esc(state.date || today)}</span>
+      </div>
+    `;
+  }
+
+  // Export clean HTML file
+  $("btnDownloadHtml").addEventListener("click", () => {
+    const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>${esc(state.title)}</title><style>
+      body{font-family:sans-serif;padding:24px;color:#111827;max-width:800px;margin:0 auto;}
+      table{width:100%;border-collapse:collapse;margin-bottom:14px;font-size:13px;}
+      th,td{border:1px solid #cbd5e1;padding:7px 8px;} th{background:#f1f5f9;}
+      .num{text-align:right;} .doc-head{display:flex;justify-content:space-between;border-bottom:2px solid #111827;padding-bottom:10px;margin-bottom:14px;}
+      .sign-box{display:grid;grid-template-columns:repeat(3,56px);border:1px solid #111827;font-size:11px;text-align:center;}
+      .sign-box div{border-right:1px solid #111827;} .sign-box div:last-child{border-right:0;}
+      .sign-box .sh{background:#f3f4f6;border-bottom:1px solid #111827;padding:3px 0;} .sign-box .sb{height:34px;}
+      .gallery-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;} .gallery-card{border:1px solid #cbd5e1;padding:6px;}
+      .gallery-card img{width:100%;max-height:240px;object-fit:contain;}
+    </style></head><body>${$("paperDoc").innerHTML}</body></html>`;
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `영수증증빙_${state.date || today}.html`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showStatus("HTML 증빙 문서를 저장했어요.");
+  });
+
+  // Export clean PNG summary image
+  $("btnDownloadImg").addEventListener("click", () => {
+    const w = 1200;
+    const rowH = 54;
+    const baseH = 380 + Math.max(1, state.items.length) * rowH + 100;
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = baseH;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, baseH);
+
+    ctx.fillStyle = "#111827";
+    ctx.font = "bold 34px Pretendard, sans-serif";
+    ctx.fillText(state.title || "경비 지출 증빙서", 56, 76);
+
+    ctx.fillStyle = "#4b5563";
+    ctx.font = "18px Pretendard, sans-serif";
+    ctx.fillText(`작성: ${state.author || "-"}   |   일자: ${state.date || today}   |   제출처: ${state.target || "-"}`, 56, 114);
+
+    ctx.strokeStyle = "#111827";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(56, 134);
+    ctx.lineTo(w - 56, 134);
+    ctx.stroke();
+
+    const totalSum = state.items.reduce((s, it) => s + Number(it.amount || 0), 0);
+    ctx.fillStyle = "#0f766e";
+    ctx.font = "bold 24px Pretendard, sans-serif";
+    ctx.fillText(`총 합계 금액: ${won(totalSum)}원 (${state.items.length}건)`, 56, 178);
+
+    // Table header
+    let y = 212;
+    ctx.fillStyle = "#f1f5f9";
+    ctx.fillRect(56, y, w - 112, 44);
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(56, y, w - 112, 44);
+    ctx.fillStyle = "#111827";
+    ctx.font = "bold 17px Pretendard, sans-serif";
+    ctx.fillText("No", 74, y + 28);
+    ctx.fillText("일자", 140, y + 28);
+    ctx.fillText("거래처 / 내역", 280, y + 28);
+    ctx.fillText("분류 · 결제", 760, y + 28);
+    ctx.textAlign = "right";
+    ctx.fillText("금액(원)", w - 76, y + 28);
+    ctx.textAlign = "left";
+    y += 44;
+
+    if (!state.items.length) {
+      ctx.fillStyle = "#64748b";
+      ctx.font = "18px Pretendard, sans-serif";
+      ctx.fillText("등록된 지출 항목이 없습니다.", 74, y + 36);
+      y += rowH;
+    } else {
+      state.items.forEach((it, idx) => {
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.strokeRect(56, y, w - 112, rowH);
+        ctx.fillStyle = "#111827";
+        ctx.font = "17px Pretendard, sans-serif";
+        ctx.fillText(String(idx + 1), 76, y + 33);
+        ctx.fillText(it.date, 140, y + 33);
+        ctx.fillText(`${it.vendor} (${it.desc})`.slice(0, 28), 280, y + 33);
+        ctx.fillText(`${it.category} · ${it.pay}`, 760, y + 33);
+        ctx.textAlign = "right";
+        ctx.font = "bold 18px Pretendard, sans-serif";
+        ctx.fillText(`${won(it.amount)}원`, w - 76, y + 33);
+        ctx.textAlign = "left";
+        y += rowH;
+      });
+    }
+
+    ctx.fillStyle = "#4b5563";
+    ctx.font = "16px Pretendard, sans-serif";
+    ctx.fillText("위 금액을 정히 지출(영수)하였음을 증빙합니다.", 56, y + 48);
+
+    const url = canvas.toDataURL("image/png");
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `영수증증빙_${state.date || today}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showStatus("PNG 증빙 이미지를 저장했어요.");
+  });
+
+  $("btnPrint").addEventListener("click", () => {
+    window.print();
+  });
+
+  initInputs();
+  renderItemList();
+  renderPaper();
+})();
+</script>
+</body>
+</html>
